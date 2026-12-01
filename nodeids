@@ -1,0 +1,8 @@
+[
+  "test_app.py::test_clean_scan",
+  "test_app.py::test_deleted_and_new",
+  "test_app.py::test_entropy",
+  "test_app.py::test_modification_detected",
+  "test_app.py::test_path_traversal_blocked",
+  "test_app.py::test_ransomware_pattern"
+]

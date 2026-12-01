@@ -1,0 +1,1419 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FileShield OS | File System Security & Forensics Monitor</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card-bg: rgba(17, 24, 39, 0.85);
+      --card-border: rgba(55, 65, 81, 0.6);
+      --text: #f3f4f6;
+      --text-muted: #9ca3af;
+      --primary: #06b6d4;
+      --primary-glow: rgba(6, 182, 212, 0.25);
+      --accent: #3b82f6;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --danger-glow: rgba(239, 68, 68, 0.3);
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      --font-mono: 'JetBrains Mono', monospace, Consolas, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      background-image: 
+        radial-gradient(at 0% 0%, rgba(6, 182, 212, 0.08) 0px, transparent 50%),
+        radial-gradient(at 100% 100%, rgba(59, 130, 246, 0.06) 0px, transparent 50%);
+      color: var(--text);
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* Top Navigation */
+    header {
+      background: rgba(15, 23, 42, 0.95);
+      backdrop-filter: blur(12px);
+      border-bottom: 1px solid var(--card-border);
+      position: sticky;
+      top: 0;
+      z-index: 50;
+      padding: 0 1.5rem;
+    }
+    .nav-container {
+      max-width: 1440px;
+      margin: 0 auto;
+      height: 70px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1rem;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      text-decoration: none;
+      color: var(--text);
+    }
+    .brand-logo {
+      width: 40px;
+      height: 40px;
+      background: linear-gradient(135deg, #06b6d4, #2563eb);
+      border-radius: var(--radius-sm);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px var(--primary-glow);
+    }
+    .brand-text h1 {
+      font-size: 1.15rem;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .brand-text p {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      font-weight: 500;
+    }
+
+    /* Tabs */
+    .nav-tabs {
+      display: flex;
+      gap: 6px;
+      background: rgba(30, 41, 59, 0.6);
+      padding: 4px;
+      border-radius: var(--radius-md);
+      border: 1px solid var(--card-border);
+    }
+    .nav-tab {
+      padding: 8px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--text-muted);
+      cursor: pointer;
+      border: none;
+      background: transparent;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: all 0.2s ease;
+    }
+    .nav-tab:hover {
+      color: var(--text);
+      background: rgba(255, 255, 255, 0.05);
+    }
+    .nav-tab.active {
+      background: var(--primary);
+      color: #042f2e;
+      font-weight: 700;
+      box-shadow: 0 0 12px var(--primary-glow);
+    }
+
+    .system-status-pill {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 14px;
+      border-radius: 9999px;
+      background: rgba(16, 185, 129, 0.12);
+      border: 1px solid rgba(16, 185, 129, 0.3);
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #34d399;
+    }
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: currentColor;
+      box-shadow: 0 0 8px currentColor;
+      animation: pulse 2s infinite;
+    }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.4; } }
+
+    /* Layout */
+    main {
+      flex: 1;
+      max-width: 1440px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.75rem 1.5rem 3rem;
+    }
+    .tab-content { display: none; }
+    .tab-content.active { display: block; animation: fadeIn 0.25s ease-out; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+    /* Grid & Cards */
+    .grid-4 { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 1.25rem; margin-bottom: 1.5rem; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(480px, 1fr)); gap: 1.5rem; margin-bottom: 1.5rem; }
+    
+    .card {
+      background: var(--card-bg);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      backdrop-filter: blur(8px);
+      box-shadow: 0 4px 20px rgba(0, 0, 0, 0.25);
+    }
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 1rem;
+      border-bottom: 1px solid rgba(55, 65, 81, 0.4);
+      padding-bottom: 0.75rem;
+    }
+    .card-header h2, .card-header h3 {
+      font-size: 1rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      color: var(--text);
+    }
+    .card-subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    /* Stat Cards */
+    .stat-card {
+      position: relative;
+      overflow: hidden;
+    }
+    .stat-card::after {
+      content: '';
+      position: absolute;
+      top: 0; right: 0; bottom: 0;
+      width: 4px;
+      background: var(--primary);
+    }
+    .stat-label { font-size: 0.8rem; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+    .stat-val { font-size: 1.75rem; font-weight: 800; color: var(--text); margin: 6px 0 4px; }
+    .stat-meta { font-size: 0.75rem; color: var(--text-muted); display: flex; align-items: center; gap: 6px; }
+
+    /* Action Buttons */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 9px 16px;
+      border-radius: var(--radius-sm);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: all 0.2s;
+      text-decoration: none;
+      font-family: inherit;
+    }
+    .btn-primary {
+      background: linear-gradient(135deg, #06b6d4, #0284c7);
+      color: #fff;
+      box-shadow: 0 2px 8px var(--primary-glow);
+    }
+    .btn-primary:hover {
+      background: linear-gradient(135deg, #22d3ee, #0369a1);
+      transform: translateY(-1px);
+    }
+    .btn-secondary {
+      background: rgba(30, 41, 59, 0.8);
+      color: var(--text);
+      border-color: var(--card-border);
+    }
+    .btn-secondary:hover {
+      background: rgba(51, 65, 85, 0.9);
+      border-color: #64748b;
+    }
+    .btn-danger {
+      background: linear-gradient(135deg, #dc2626, #b91c1c);
+      color: #fff;
+      box-shadow: 0 2px 8px var(--danger-glow);
+    }
+    .btn-danger:hover {
+      background: linear-gradient(135deg, #ef4444, #991b1b);
+    }
+    .btn-warning {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border-color: rgba(245, 158, 11, 0.3);
+    }
+    .btn-warning:hover {
+      background: rgba(245, 158, 11, 0.25);
+    }
+    .btn-success {
+      background: rgba(16, 185, 129, 0.15);
+      color: #34d399;
+      border-color: rgba(16, 185, 129, 0.3);
+    }
+    .btn-success:hover {
+      background: rgba(16, 185, 129, 0.25);
+    }
+    .btn-group { display: flex; flex-wrap: wrap; gap: 8px; }
+
+    /* Tables */
+    .table-container {
+      overflow-x: auto;
+      max-height: 480px;
+      overflow-y: auto;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      text-align: left;
+      font-size: 0.85rem;
+    }
+    th {
+      background: rgba(15, 23, 42, 0.8);
+      color: var(--text-muted);
+      font-weight: 700;
+      text-transform: uppercase;
+      font-size: 0.72rem;
+      letter-spacing: 0.05em;
+      padding: 10px 14px;
+      position: sticky;
+      top: 0;
+      border-bottom: 1px solid var(--card-border);
+      z-index: 10;
+    }
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid rgba(55, 65, 81, 0.35);
+      color: var(--text);
+    }
+    tr:hover td {
+      background: rgba(255, 255, 255, 0.02);
+    }
+
+    /* Badges */
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 9999px;
+      font-size: 0.72rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+    }
+    .badge-clean { background: rgba(16, 185, 129, 0.15); color: #34d399; border: 1px solid rgba(16, 185, 129, 0.3); }
+    .badge-changed { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border: 1px solid rgba(245, 158, 11, 0.3); }
+    .badge-untracked { background: rgba(148, 163, 184, 0.15); color: #cbd5e1; border: 1px solid rgba(148, 163, 184, 0.3); }
+    .badge-critical { background: rgba(239, 68, 68, 0.2); color: #f87171; border: 1px solid rgba(239, 68, 68, 0.4); animation: pulse 1.5s infinite; }
+    .badge-high { background: rgba(234, 88, 12, 0.2); color: #fb923c; border: 1px solid rgba(234, 88, 12, 0.4); }
+    .badge-medium { background: rgba(234, 179, 8, 0.2); color: #fde047; border: 1px solid rgba(234, 179, 8, 0.4); }
+    .badge-low { background: rgba(59, 130, 246, 0.15); color: #60a5fa; border: 1px solid rgba(59, 130, 246, 0.3); }
+    .badge-info { background: rgba(100, 116, 139, 0.2); color: #94a3b8; border: 1px solid rgba(100, 116, 139, 0.3); }
+
+    /* Risk Gauge */
+    .risk-banner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 1.5rem;
+      background: linear-gradient(135deg, rgba(30, 41, 59, 0.7), rgba(15, 23, 42, 0.8));
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 1.25rem 1.5rem;
+      margin-bottom: 1.5rem;
+    }
+    .risk-details h3 { font-size: 1.25rem; font-weight: 800; display: flex; align-items: center; gap: 8px; }
+    .risk-details p { font-size: 0.85rem; color: var(--text-muted); margin-top: 4px; }
+    .gauge-wrapper { width: 280px; }
+    .meter-bar {
+      height: 14px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 9999px;
+      overflow: hidden;
+      border: 1px solid var(--card-border);
+      margin-top: 6px;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, #10b981, #f59e0b, #ef4444);
+      transition: width 0.5s ease-out;
+      border-radius: 9999px;
+    }
+
+    /* Modal / Inspector Drawer */
+    .modal-backdrop {
+      display: none;
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(4px);
+      z-index: 100;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem;
+    }
+    .modal-backdrop.active { display: flex; }
+    .modal-card {
+      background: #0f172a;
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-lg);
+      width: 100%;
+      max-width: 850px;
+      max-height: 90vh;
+      display: flex;
+      flex-direction: column;
+      box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.7);
+    }
+    .modal-header {
+      padding: 1.25rem 1.5rem;
+      border-bottom: 1px solid var(--card-border);
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+    .modal-body {
+      padding: 1.5rem;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .modal-footer {
+      padding: 1rem 1.5rem;
+      border-top: 1px solid var(--card-border);
+      display: flex;
+      justify-content: flex-end;
+      gap: 10px;
+    }
+
+    /* Code & Mono */
+    .mono { font-family: var(--font-mono); }
+    .code-preview {
+      background: #030712;
+      border: 1px solid #1f2937;
+      border-radius: var(--radius-sm);
+      padding: 12px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      color: #a5f3fc;
+      overflow-x: auto;
+      white-space: pre;
+    }
+
+    /* Toast Notification */
+    .toast-container {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 200;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      background: #1e293b;
+      border-left: 4px solid var(--primary);
+      padding: 12px 18px;
+      border-radius: var(--radius-sm);
+      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.5);
+      color: var(--text);
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      animation: slideIn 0.3s ease-out;
+    }
+    @keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+
+    /* Interactive Lab Scenarios */
+    .scenario-card {
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-md);
+      padding: 1.25rem;
+      background: rgba(30, 41, 59, 0.4);
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 1rem;
+      transition: all 0.2s;
+    }
+    .scenario-card:hover {
+      border-color: var(--primary);
+      transform: translateY(-2px);
+    }
+    .scenario-tag {
+      font-size: 0.7rem;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      font-weight: 700;
+      color: var(--primary);
+    }
+
+    /* Search & Inputs */
+    .input-field {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid var(--card-border);
+      border-radius: var(--radius-sm);
+      color: var(--text);
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-family: inherit;
+      width: 100%;
+    }
+    .input-field:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px var(--primary-glow);
+    }
+
+    /* Responsive */
+    @media (max-width: 900px) {
+      .nav-container { height: auto; padding: 12px; flex-direction: column; gap: 10px; }
+      .nav-tabs { width: 100%; overflow-x: auto; }
+      .risk-banner { flex-direction: column; align-items: flex-start; }
+      .gauge-wrapper { width: 100%; }
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Top Header Navigation -->
+  <header>
+    <div class="nav-container">
+      <a href="#" class="brand" onclick="switchTab('dashboard')">
+        <div class="brand-logo">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+          </svg>
+        </div>
+        <div class="brand-text">
+          <h1>FileShield <span>OS</span></h1>
+          <p>File System Integrity & Forensic Monitor</p>
+        </div>
+      </a>
+
+      <!-- Navigation Tabs -->
+      <nav class="nav-tabs">
+        <button class="nav-tab active" onclick="switchTab('dashboard')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9"/><rect x="14" y="3" width="7" height="5"/><rect x="14" y="12" width="7" height="9"/><rect x="3" y="16" width="7" height="5"/></svg>
+          Dashboard
+        </button>
+        <button class="nav-tab" onclick="switchTab('explorer')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+          FS Explorer
+        </button>
+        <button class="nav-tab" onclick="switchTab('lab')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31L4.5 19a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L18 9.31V2"/><line x1="8" y1="2" x2="16" y2="2"/></svg>
+          Malware Lab
+        </button>
+        <button class="nav-tab" onclick="switchTab('forensics')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+          Forensics Log
+        </button>
+        <button class="nav-tab" onclick="switchTab('theory')">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+          OS Theory & Math
+        </button>
+        <a href="/api/report-pdf" target="_blank" class="nav-tab" style="text-decoration:none; color:#38bdf8; border:1px solid rgba(56,189,248,0.4); background:rgba(56,189,248,0.1);">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+          Report PDF
+        </a>
+      </nav>
+
+      <!-- System Health Badge -->
+      <div id="system-status-pill" class="system-status-pill">
+        <span class="status-dot"></span>
+        <span id="system-status-text">MONITOR ACTIVE</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Areas -->
+  <main>
+
+    <!-- ==================== TAB 1: DASHBOARD ==================== -->
+    <div id="tab-dashboard" class="tab-content active">
+      
+      <!-- Threat / Risk Score Banner -->
+      <div class="risk-banner">
+        <div class="risk-details">
+          <h3 id="risk-banner-title">
+            <span id="risk-icon">🛡️</span> System Status: <span id="risk-level-badge" class="badge badge-clean">SAFE</span>
+          </h3>
+          <p id="risk-banner-desc">All file system hashes match the trusted cryptographic baseline. No anomaly detected.</p>
+        </div>
+        <div class="gauge-wrapper">
+          <div style="display:flex; justify-content:space-between; font-size:0.8rem; font-weight:700;">
+            <span>Risk Score</span>
+            <span id="risk-score-num" class="mono">0 / 100</span>
+          </div>
+          <div class="meter-bar">
+            <div id="risk-meter-fill" class="meter-fill" style="width: 0%;"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Quick System Stats -->
+      <div class="grid-4">
+        <div class="card stat-card">
+          <div class="stat-label">Monitored Inodes</div>
+          <div class="stat-val mono" id="stat-files-count">0</div>
+          <div class="stat-meta">Active file descriptors in sandbox</div>
+        </div>
+        <div class="card stat-card">
+          <div class="stat-label">FS Block Utilization</div>
+          <div class="stat-val mono" id="stat-blocks-count">0 blocks</div>
+          <div class="stat-meta">Standard 4KB OS file allocation</div>
+        </div>
+        <div class="card stat-card">
+          <div class="stat-label">Average Entropy</div>
+          <div class="stat-val mono" id="stat-avg-entropy">0.00</div>
+          <div class="stat-meta">Shannon randomness (< 4.5 is normal text)</div>
+        </div>
+        <div class="card stat-card">
+          <div class="stat-label">Baseline Alignment</div>
+          <div class="stat-val mono" id="stat-baseline-status">Synchronized</div>
+          <div class="stat-meta" id="stat-baseline-meta">0 snapshot hashes recorded</div>
+        </div>
+      </div>
+
+      <!-- Control Hub & Threat Findings -->
+      <div class="grid-2">
+        <!-- Control Hub -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+                Core Defense Controls
+              </h3>
+              <div class="card-subtitle">Operational routines for OS integrity monitoring</div>
+            </div>
+          </div>
+          <div class="btn-group" style="margin-bottom: 1.25rem;">
+            <button class="btn btn-primary" onclick="runScan()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+              Run Integrity Scan
+            </button>
+            <button class="btn btn-secondary" onclick="createBaseline()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="16" y1="13" x2="8" y2="13"/><line x1="16" y1="17" x2="8" y2="17"/></svg>
+              Snapshot Baseline
+            </button>
+            <button class="btn btn-secondary" onclick="seedData()">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Load Clean Demo Files
+            </button>
+          </div>
+
+          <div style="background: rgba(15,23,42,0.6); padding: 12px; border-radius: var(--radius-sm); border: 1px solid var(--card-border);">
+            <div style="font-size:0.8rem; font-weight:700; color:var(--text-muted); margin-bottom:8px;">RAPID INCIDENT RESPONSE</div>
+            <div class="btn-group">
+              <button class="btn btn-warning" onclick="quarantineThreats()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+                Quarantine Threats
+              </button>
+              <button class="btn btn-success" onclick="restoreSnapshot()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><polyline points="3 3 3 8 8 8"/></svg>
+                Rollback to Snapshot
+              </button>
+              <button class="btn btn-danger" onclick="resetSandbox()">
+                <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+                Wipe & Reset
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Latest Scan Findings -->
+        <div class="card">
+          <div class="card-header">
+            <div>
+              <h3>
+                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="12"/><line x1="12" y1="16" x2="12.01" y2="16"/></svg>
+                Security Findings & Threats
+              </h3>
+              <div class="card-subtitle" id="findings-subtitle">Showing results from latest scan</div>
+            </div>
+            <span id="findings-count-badge" class="badge badge-clean">0 Detected</span>
+          </div>
+
+          <div class="table-container" style="max-height: 280px;">
+            <table id="table-findings">
+              <thead>
+                <tr>
+                  <th>Severity</th>
+                  <th>Indicator Type</th>
+                  <th>Target Path</th>
+                  <th>Forensic Evidence</th>
+                </tr>
+              </thead>
+              <tbody id="findings-tbody">
+                <tr><td colspan="4" style="text-align: center; color: var(--text-muted); padding: 24px;">No scan run yet or system clean. Click "Run Integrity Scan".</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 2: FS EXPLORER ==================== -->
+    <div id="tab-explorer" class="tab-content">
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+          <div>
+            <h2>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+              Sandbox File System Directory & Inode Table
+            </h2>
+            <div class="card-subtitle">Inspect file permissions, live Shannon entropy, cryptographic SHA-256 hashes, and inode allocations.</div>
+          </div>
+          <div style="display:flex; gap:10px; align-items:center;">
+            <input type="text" id="file-search-input" class="input-field" placeholder="Filter files..." oninput="filterFiles()" style="width: 220px;">
+            <button class="btn btn-primary" onclick="openNewFileModal()">
+              <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+              Create / Write File
+            </button>
+          </div>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Path</th>
+                <th>Size</th>
+                <th>Status</th>
+                <th>Entropy</th>
+                <th>SHA-256 Hash</th>
+                <th>Security Flag</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="files-tbody">
+              <tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">Loading files...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 3: MALWARE & ATTACK LAB ==================== -->
+    <div id="tab-lab" class="tab-content">
+      
+      <!-- Academic Walkthrough Banner -->
+      <div class="card" style="margin-bottom: 1.5rem; background: linear-gradient(135deg, rgba(30, 58, 138, 0.3), rgba(15, 23, 42, 0.7)); border-color: rgba(59, 130, 246, 0.4);">
+        <h3 style="color:#93c5fd; margin-bottom: 6px;">
+          🎓 College OS Lab Evaluation & Demonstration Guide
+        </h3>
+        <p style="font-size:0.85rem; color:#cbd5e1; line-height: 1.5;">
+          Demonstrate how modern Operating System security tripwires (File Integrity Monitoring & Shannon Randomness Heuristics) instantly detect zero-day ransomware and stealth file modification.
+        </p>
+        <div style="display:flex; flex-wrap:wrap; gap:8px; margin-top:12px;">
+          <button class="btn btn-secondary" onclick="quickStep(1)">1. Seed Files</button>
+          <button class="btn btn-secondary" onclick="quickStep(2)">2. Snapshot Baseline</button>
+          <button class="btn btn-secondary" onclick="quickStep(3)">3. Run Baseline Scan</button>
+          <button class="btn btn-danger" onclick="quickStep(4)">4. Trigger Ransomware</button>
+          <button class="btn btn-primary" onclick="quickStep(5)">5. Detect Threats</button>
+          <button class="btn btn-success" onclick="quickStep(6)">6. Quaratine & Rollback</button>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Attack 1: Ransomware Simulator -->
+        <div class="scenario-card">
+          <div>
+            <div class="scenario-tag">Scenario 01 &bull; Active Crypter</div>
+            <h3 style="margin: 6px 0;">Simulated Ransomware Outbreak</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">
+              Replaces file bytes with pseudorandom high-entropy streams and appends <code>.locked</code> extensions. Tests multi-file cryptographic detection and entropy heuristics.
+            </p>
+          </div>
+          <button class="btn btn-danger" onclick="triggerAttack('/api/simulate', 'Ransomware Attack Initiated!')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M10 2v7.31L4.5 19a2 2 0 0 0 1.7 3h15.6a2 2 0 0 0 1.7-3L18 9.31V2"/></svg>
+            Execute Ransomware Attack
+          </button>
+        </div>
+
+        <!-- Attack 2: Subtle Config Tampering -->
+        <div class="scenario-card">
+          <div>
+            <div class="scenario-tag">Scenario 02 &bull; Stealth Tamper</div>
+            <h3 style="margin: 6px 0;">Configuration Backdoor Injection</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">
+              Appends an unauthorized backdoor (<code>bypass_rbac=true</code>) to <code>configs/app.conf</code> without encrypting it. Proves that SHA-256 hash baselines detect stealthy 1-line edits.
+            </p>
+          </div>
+          <button class="btn btn-warning" onclick="triggerAttack('/api/simulate/tamper', 'Config Tampering Injected!')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 2 7 12 12 22 7 12 2"/><polyline points="2 17 12 22 22 17"/><polyline points="2 12 12 17 22 12"/></svg>
+            Inject Config Backdoor
+          </button>
+        </div>
+
+        <!-- Attack 3: Executable Script Dropper -->
+        <div class="scenario-card">
+          <div>
+            <div class="scenario-tag">Scenario 03 &bull; Extension Hijack</div>
+            <h3 style="margin: 6px 0;">Malware Script Dropper</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">
+              Drops untracked executable scripts (<code>.vbs</code>, <code>.bat</code>, <code>.exe</code>) into the filesystem. Tests file extension policy violation rules.
+            </p>
+          </div>
+          <button class="btn btn-warning" onclick="triggerAttack('/api/simulate/dropper', 'Script Dropper Executed!')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/></svg>
+            Deploy Script Dropper
+          </button>
+        </div>
+
+        <!-- Attack 4: Wiper Malware -->
+        <div class="scenario-card">
+          <div>
+            <div class="scenario-tag">Scenario 04 &bull; Sabotage / Deletion</div>
+            <h3 style="margin: 6px 0;">Destructive File Wiper</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.4;">
+              Simulates destructive wipers by unlinking key system files. Tests baseline deletion alerts and OS audit tracking.
+            </p>
+          </div>
+          <button class="btn btn-danger" onclick="triggerAttack('/api/simulate/wiper', 'Wiper Triggered!')">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+            Run Wiper Malware
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 4: FORENSICS & AUDIT LOG ==================== -->
+    <div id="tab-forensics" class="tab-content">
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h2>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>
+              Forensic Event Audit Trail
+            </h2>
+            <div class="card-subtitle">Immutable SQLite forensic log recording all baseline snapshots, hash mismatches, and attack triggers.</div>
+          </div>
+          <div style="display:flex; gap:8px;">
+            <a href="/api/export" class="btn btn-secondary">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+              Export CSV
+            </a>
+            <a href="/api/export/json" target="_blank" class="btn btn-secondary">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><polyline points="22,6 12,13 2,6"/></svg>
+              Export JSON
+            </a>
+            <button class="btn btn-secondary" onclick="clearAuditLog()">Clear Logs</button>
+          </div>
+        </div>
+
+        <div style="display:flex; gap:12px; margin-bottom: 12px; align-items:center;">
+          <input type="text" id="log-search-input" class="input-field" placeholder="Search events (path, type, detail)..." oninput="filterLogs()" style="max-width: 320px;">
+          <select id="log-severity-filter" class="input-field" onchange="filterLogs()" style="max-width: 180px;">
+            <option value="ALL">All Severities</option>
+            <option value="CRITICAL">CRITICAL only</option>
+            <option value="HIGH">HIGH only</option>
+            <option value="MEDIUM">MEDIUM only</option>
+            <option value="LOW">LOW only</option>
+            <option value="INFO">INFO only</option>
+          </select>
+        </div>
+
+        <div class="table-container">
+          <table>
+            <thead>
+              <tr>
+                <th>Timestamp</th>
+                <th>Severity</th>
+                <th>Event Type</th>
+                <th>Target Object</th>
+                <th>Forensic Audit Details</th>
+              </tr>
+            </thead>
+            <tbody id="events-tbody">
+              <tr><td colspan="5" style="text-align: center; padding: 24px; color: var(--text-muted);">No audit records found.</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- ==================== TAB 5: OS THEORY & MATH LAB ==================== -->
+    <div id="tab-theory" class="tab-content">
+      
+      <!-- Interactive Shannon Entropy Calculator -->
+      <div class="card" style="margin-bottom: 1.5rem;">
+        <div class="card-header">
+          <div>
+            <h2>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              Interactive Shannon Entropy Calculator & Playground
+            </h2>
+            <div class="card-subtitle">
+              Type or paste data to calculate Shannon Entropy in real time: \( H(X) = -\sum_{i=1}^{n} P(x_i) \log_2 P(x_i) \)
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div>
+            <label style="font-size:0.8rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:6px;">INPUT TEXT OR EXPERIMENTAL PAYLOAD</label>
+            <textarea id="entropy-input" class="input-field mono" rows="5" placeholder="Type or paste any text..." oninput="calculateLiveEntropy()"></textarea>
+            <div style="display:flex; gap:6px; margin-top:8px;">
+              <button class="btn btn-secondary" onclick="setEntropyPreset('plain')">English Prose</button>
+              <button class="btn btn-secondary" onclick="setEntropyPreset('code')">Python Code</button>
+              <button class="btn btn-secondary" onclick="setEntropyPreset('zero')">Zero Entropy ('aaaa')</button>
+              <button class="btn btn-secondary" onclick="setEntropyPreset('random')">Simulated Ciphertext</button>
+            </div>
+          </div>
+
+          <div style="background: rgba(15,23,42,0.8); border: 1px solid var(--card-border); border-radius: var(--radius-sm); padding: 1.25rem;">
+            <div style="font-size:0.8rem; color:var(--text-muted); font-weight:700; text-transform:uppercase;">CALCULATED ENTROPY VALUE</div>
+            <div style="display:flex; align-items:baseline; gap:10px; margin: 8px 0;">
+              <span id="entropy-score" class="mono" style="font-size: 2.25rem; font-weight: 800; color: var(--primary);">0.000</span>
+              <span style="font-size: 1rem; color: var(--text-muted);">/ 8.000 bits/byte</span>
+            </div>
+            <div class="meter-bar" style="margin-bottom: 12px;">
+              <div id="entropy-live-fill" class="meter-fill" style="width: 0%;"></div>
+            </div>
+            <div id="entropy-classification" style="font-size:0.85rem; font-weight:600; color:var(--success);">Normal Text Stream</div>
+            <p id="entropy-math-explanation" style="font-size:0.75rem; color:var(--text-muted); margin-top:6px;">
+              Encrypted ransomware payloads have near-maximum entropy (> 7.5 bits/byte) because ciphertext bytes are uniformly distributed.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Core OS Architecture & Concepts -->
+      <div class="grid-2">
+        <div class="card">
+          <h3 style="color:var(--primary); margin-bottom: 8px;">1. File System Inodes & Metadata</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted); line-height: 1.5;">
+            In traditional UNIX/Linux file systems (e.g. ext4), every file is represented by an <strong>inode (Index Node)</strong>. The inode stores:
+          </p>
+          <ul style="font-size:0.85rem; color:var(--text-muted); margin: 8px 0 0 20px; line-height: 1.6;">
+            <li>File type and access permissions (<code>rwxr-xr-x</code>)</li>
+            <li>Owner UID and GID</li>
+            <li>Timestamps: <code>atime</code> (access), <code>mtime</code> (modification), <code>ctime</code> (inode change)</li>
+            <li>Pointers to disk storage blocks (4096-byte blocks)</li>
+          </ul>
+        </div>
+
+        <div class="card">
+          <h3 style="color:var(--primary); margin-bottom: 8px;">2. File Integrity Monitoring (FIM)</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted); line-height: 1.5;">
+            FIM operates as an OS tripwire. A baseline snapshot computes a SHA-256 cryptographic digest for each authorized file. Even changing a single character changes the digest entirely (the <em>avalanche effect</em>), exposing unauthorized modifications without needing kernel source hooks.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3 style="color:var(--primary); margin-bottom: 8px;">3. Shannon Entropy in Heuristic Detection</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted); line-height: 1.5;">
+            Ransomware encrypts files using symmetric ciphers (such as AES-256). Good ciphers produce pseudo-random output where every byte value (0–255) occurs with roughly equal probability (\( P(x) \approx 1/256 \)).
+            This spikes the Shannon entropy to \(\approx 7.9+\) bits/byte. Plain text sits between 3.5–4.8.
+          </p>
+        </div>
+
+        <div class="card">
+          <h3 style="color:var(--primary); margin-bottom: 8px;">4. OS Incident Response & Remediation</h3>
+          <p style="font-size:0.85rem; color:var(--text-muted); line-height: 1.5;">
+            When FileShield detects mass encryption:
+          </p>
+          <ul style="font-size:0.85rem; color:var(--text-muted); margin: 8px 0 0 20px; line-height: 1.6;">
+            <li><strong>Isolation/Quarantine:</strong> Moving locked files to an unmapped jail directory to halt lateral propagation.</li>
+            <li><strong>Snapshot Rollback:</strong> Restoring the affected filesystem tree to its verified baseline snapshot.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+
+  </main>
+
+  <!-- ==================== FILE INSPECTOR & EDITOR MODAL ==================== -->
+  <div id="inspector-modal" class="modal-backdrop">
+    <div class="modal-card">
+      <div class="modal-header">
+        <div>
+          <h3 id="modal-filename" class="mono" style="font-size:1.05rem;">File Details</h3>
+          <div id="modal-filepath" style="font-size:0.75rem; color:var(--text-muted);">sandbox/...</div>
+        </div>
+        <button onclick="closeInspector()" style="background:transparent; border:none; color:var(--text-muted); font-size:1.5rem; cursor:pointer;">&times;</button>
+      </div>
+
+      <div class="modal-body">
+        <!-- Inode & Hash Cards -->
+        <div class="grid-4" style="margin-bottom:1rem;">
+          <div style="background:rgba(15,23,42,0.6); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--card-border);">
+            <div style="font-size:0.7rem; color:var(--text-muted);">INODE NUMBER</div>
+            <div id="modal-inode" class="mono" style="font-weight:700; color:var(--text);">--</div>
+          </div>
+          <div style="background:rgba(15,23,42,0.6); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--card-border);">
+            <div style="font-size:0.7rem; color:var(--text-muted);">PERMISSIONS</div>
+            <div id="modal-perms" class="mono" style="font-weight:700; color:#38bdf8;">--</div>
+          </div>
+          <div style="background:rgba(15,23,42,0.6); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--card-border);">
+            <div style="font-size:0.7rem; color:var(--text-muted);">SIZE & 4KB BLOCKS</div>
+            <div id="modal-size-blocks" class="mono" style="font-weight:700; color:var(--text);">--</div>
+          </div>
+          <div style="background:rgba(15,23,42,0.6); padding:10px; border-radius:var(--radius-sm); border:1px solid var(--card-border);">
+            <div style="font-size:0.7rem; color:var(--text-muted);">SHANNON ENTROPY</div>
+            <div id="modal-entropy" class="mono" style="font-weight:700; color:#34d399;">--</div>
+          </div>
+        </div>
+
+        <!-- Full SHA-256 Hash -->
+        <div style="background:rgba(15,23,42,0.6); padding:10px 14px; border-radius:var(--radius-sm); border:1px solid var(--card-border); margin-bottom:1rem;">
+          <div style="font-size:0.7rem; color:var(--text-muted); margin-bottom:2px;">FULL SHA-256 CHECKSUM</div>
+          <div id="modal-hash" class="mono" style="font-size:0.8rem; word-break:break-all; color:#7dd3fc;">--</div>
+        </div>
+
+        <!-- Content Editor -->
+        <div style="margin-bottom:1rem;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+            <label style="font-size:0.8rem; font-weight:700; color:var(--text-muted);">FILE CONTENTS (EDITABLE)</label>
+            <span id="modal-edit-status" style="font-size:0.75rem; color:var(--text-muted);">Edit text below to test tampering detection</span>
+          </div>
+          <textarea id="modal-content" class="input-field mono" rows="8"></textarea>
+        </div>
+
+        <!-- Hex Preview -->
+        <div>
+          <label style="font-size:0.8rem; font-weight:700; color:var(--text-muted); display:block; margin-bottom:6px;">FORENSIC HEX DUMP (FIRST 256 BYTES)</label>
+          <div id="modal-hex" class="code-preview" style="max-height:160px; overflow-y:auto;">Loading hex...</div>
+        </div>
+      </div>
+
+      <div class="modal-footer">
+        <button class="btn btn-secondary" onclick="closeInspector()">Cancel</button>
+        <button class="btn btn-danger" onclick="deleteModalFile()">Delete File</button>
+        <button class="btn btn-primary" onclick="saveModalFile()">Save Changes</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container"></div>
+
+  <!-- JavaScript Application Logic -->
+  <script>
+    // State
+    let currentFiles = [];
+    let currentEvents = [];
+    let activeInspectorPath = null;
+
+    // Elements
+    const $ = id => document.getElementById(id);
+    const esc = s => String(s).replace(/[&<>'"]/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;',"'":'&#39;','"':'&quot;' }[m]));
+
+    // Toast
+    function showToast(msg, type = 'info') {
+      const container = $('toast-container');
+      const toast = document.createElement('div');
+      toast.className = 'toast';
+      if (type === 'error') toast.style.borderLeftColor = 'var(--danger)';
+      if (type === 'success') toast.style.borderLeftColor = 'var(--success)';
+      toast.innerHTML = `<span>${esc(msg)}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => { toast.remove(); }, 4000);
+    }
+
+    // Tab Navigation
+    function switchTab(tabId) {
+      document.querySelectorAll('.nav-tab').forEach(t => t.classList.remove('active'));
+      document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+      const activeBtn = Array.from(document.querySelectorAll('.nav-tab')).find(b => b.getAttribute('onclick')?.includes(tabId));
+      if (activeBtn) activeBtn.classList.add('active');
+      const content = $(`tab-${tabId}`);
+      if (content) content.classList.add('active');
+      if (tabId === 'explorer' || tabId === 'dashboard') loadAll();
+      if (tabId === 'forensics') loadEvents();
+      if (tabId === 'theory') calculateLiveEntropy();
+    }
+
+    // API Helper
+    async function api(url, method = 'GET', body = null) {
+      try {
+        const opts = { method, headers: { 'Content-Type': 'application/json' } };
+        if (body) opts.body = JSON.stringify(body);
+        const res = await fetch(url, opts);
+        return await res.json();
+      } catch (err) {
+        showToast(`Request failed: ${err.message}`, 'error');
+        return { error: err.message };
+      }
+    }
+
+    // Load Data
+    async function loadAll() {
+      await Promise.all([loadStats(), loadFiles(), loadEvents()]);
+    }
+
+    async function loadStats() {
+      const st = await api('/api/system-stats');
+      if (!st || st.error) return;
+      $('stat-files-count').textContent = st.files_count;
+      $('stat-blocks-count').textContent = `${st.total_blocks} (${(st.total_size_bytes / 1024).toFixed(1)} KB)`;
+      $('stat-avg-entropy').textContent = st.avg_entropy;
+      $('stat-baseline-status').textContent = st.baseline_files > 0 ? `${st.baseline_files} Snapshots` : "No Baseline";
+      $('stat-baseline-meta').textContent = `${st.total_events} audit events recorded`;
+    }
+
+    async function loadFiles() {
+      const files = await api('/api/files');
+      if (!Array.isArray(files)) return;
+      currentFiles = files;
+      renderFilesTable(files);
+    }
+
+    function renderFilesTable(files) {
+      const tbody = $('files-tbody');
+      if (!files.length) {
+        tbody.innerHTML = `<tr><td colspan="7" style="text-align: center; padding: 24px; color: var(--text-muted);">Sandbox directory is empty. Click "Load Clean Demo Files".</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = files.map(f => {
+        const statusBadge = f.status === 'clean' ? 'badge-clean' : f.status === 'changed' ? 'badge-changed' : 'badge-untracked';
+        const entropyColor = f.entropy >= 7.5 ? 'color: var(--danger); font-weight:700;' : f.entropy >= 5.0 ? 'color: var(--warning);' : 'color: var(--success);';
+        const secFlag = f.is_suspicious 
+          ? `<span class="badge badge-critical">THREAT RISK</span>` 
+          : `<span class="badge badge-clean">VERIFIED</span>`;
+        return `
+          <tr>
+            <td class="mono" style="font-weight:600;"><a href="#" onclick="openInspector('${esc(f.path)}'); return false;" style="color:var(--text); text-decoration:none;">📄 ${esc(f.path)}</a></td>
+            <td class="mono">${f.size} B</td>
+            <td><span class="badge ${statusBadge}">${f.status}</span></td>
+            <td class="mono" style="${entropyColor}">${f.entropy} / 8.0</td>
+            <td class="mono" style="color:var(--text-muted);">${f.sha256}…</td>
+            <td>${secFlag}</td>
+            <td>
+              <div class="btn-group">
+                <button class="btn btn-secondary" style="padding:4px 8px; font-size:0.75rem;" onclick="openInspector('${esc(f.path)}')">Inspect</button>
+                <button class="btn btn-danger" style="padding:4px 8px; font-size:0.75rem;" onclick="deleteFile('${esc(f.path)}')">Delete</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filterFiles() {
+      const q = $('file-search-input').value.toLowerCase();
+      const filtered = currentFiles.filter(f => f.path.toLowerCase().includes(q) || f.status.includes(q) || f.sha256.includes(q));
+      renderFilesTable(filtered);
+    }
+
+    async function loadEvents() {
+      const res = await api('/api/events');
+      if (!res || !res.events) return;
+      currentEvents = res.events;
+      renderEventsTable(res.events);
+    }
+
+    function renderEventsTable(events) {
+      const tbody = $('events-tbody');
+      if (!events.length) {
+        tbody.innerHTML = `<tr><td colspan="5" style="text-align: center; padding: 24px; color: var(--text-muted);">No audit events recorded yet.</td></tr>`;
+        return;
+      }
+      tbody.innerHTML = events.map(e => {
+        let badge = 'badge-info';
+        if (e.severity === 'CRITICAL') badge = 'badge-critical';
+        else if (e.severity === 'HIGH') badge = 'badge-high';
+        else if (e.severity === 'MEDIUM') badge = 'badge-medium';
+        else if (e.severity === 'LOW') badge = 'badge-low';
+        return `
+          <tr>
+            <td class="mono" style="font-size:0.78rem; color:var(--text-muted);">${esc(e.ts)}</td>
+            <td><span class="badge ${badge}">${esc(e.severity)}</span></td>
+            <td class="mono" style="font-weight:600; color:#7dd3fc;">${esc(e.type)}</td>
+            <td class="mono">${esc(e.path)}</td>
+            <td style="color:var(--text);">${esc(e.detail)}</td>
+          </tr>
+        `;
+      }).join('');
+    }
+
+    function filterLogs() {
+      const q = $('log-search-input').value.toLowerCase();
+      const sev = $('log-severity-filter').value;
+      const filtered = currentEvents.filter(e => {
+        const matchesQ = e.path.toLowerCase().includes(q) || e.type.toLowerCase().includes(q) || e.detail.toLowerCase().includes(q);
+        const matchesSev = (sev === 'ALL' || e.severity === sev);
+        return matchesQ && matchesSev;
+      });
+      renderEventsTable(filtered);
+    }
+
+    // Core Actions
+    async function runScan() {
+      showToast('Running comprehensive file system scan...', 'info');
+      const r = await api('/api/scan', 'POST');
+      if (!r || r.error) return;
+
+      // Update Gauge
+      $('risk-score-num').textContent = `${r.risk_score} / 100`;
+      $('risk-meter-fill').style.width = `${r.risk_score}%`;
+      
+      const lvl = $('risk-level-badge');
+      lvl.textContent = r.level;
+      lvl.className = 'badge';
+      
+      const bannerTitle = $('risk-banner-title');
+      const bannerDesc = $('risk-banner-desc');
+      const statusPill = $('system-status-pill');
+      const statusText = $('system-status-text');
+
+      if (r.level === 'CRITICAL') {
+        lvl.classList.add('badge-critical');
+        $('risk-icon').textContent = '🚨';
+        bannerDesc.textContent = 'CRITICAL ALERT: Ransomware or mass cryptographic tampering detected!';
+        statusPill.style.background = 'rgba(239, 68, 68, 0.2)';
+        statusPill.style.color = '#f87171';
+        statusText.textContent = 'CRITICAL THREAT';
+      } else if (r.level === 'HIGH') {
+        lvl.classList.add('badge-high');
+        $('risk-icon').textContent = '⚠️';
+        bannerDesc.textContent = 'High risk: Suspicious extensions or high-entropy modified files detected.';
+        statusPill.style.background = 'rgba(234, 88, 12, 0.2)';
+        statusPill.style.color = '#fb923c';
+        statusText.textContent = 'ELEVATED RISK';
+      } else if (r.level === 'MEDIUM') {
+        lvl.classList.add('badge-medium');
+        $('risk-icon').textContent = '🔍';
+        bannerDesc.textContent = 'Integrity warning: File hash mismatch or modifications detected.';
+        statusPill.style.background = 'rgba(234, 179, 8, 0.2)';
+        statusPill.style.color = '#fde047';
+        statusText.textContent = 'TAMPER WARNING';
+      } else {
+        lvl.classList.add('badge-clean');
+        $('risk-icon').textContent = '🛡️';
+        bannerDesc.textContent = 'All files match trusted cryptographic baseline. File system clean.';
+        statusPill.style.background = 'rgba(16, 185, 129, 0.12)';
+        statusPill.style.color = '#34d399';
+        statusText.textContent = 'MONITOR ACTIVE';
+      }
+
+      // Render findings
+      const fBody = $('findings-tbody');
+      $('findings-count-badge').textContent = `${r.findings.length} Detected`;
+      $('findings-count-badge').className = r.findings.length ? 'badge badge-critical' : 'badge badge-clean';
+      if (!r.findings.length) {
+        fBody.innerHTML = `<tr><td colspan="4" style="text-align: center; color: #34d399; padding: 24px;">✔ File integrity verified. Zero threats detected.</td></tr>`;
+      } else {
+        fBody.innerHTML = r.findings.map(f => {
+          let bClass = 'badge-info';
+          if (f.severity === 'CRITICAL') bClass = 'badge-critical';
+          else if (f.severity === 'HIGH') bClass = 'badge-high';
+          else if (f.severity === 'MEDIUM') bClass = 'badge-medium';
+          return `
+            <tr>
+              <td><span class="badge ${bClass}">${f.severity}</span></td>
+              <td class="mono" style="font-weight:700;">${esc(f.type)}</td>
+              <td class="mono">${esc(f.path)}</td>
+              <td>${esc(f.detail)}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      loadAll();
+      showToast(`Scan complete: ${r.level} (${r.findings.length} findings)`, r.level === 'CRITICAL' ? 'error' : 'success');
+    }
+
+    async function createBaseline() {
+      const r = await api('/api/baseline', 'POST');
+      if (r.ok) {
+        showToast(`Baseline snapshot established for ${r.files} files!`, 'success');
+        loadAll();
+      }
+    }
+
+    async function seedData() {
+      const r = await api('/api/seed', 'POST');
+      if (r.ok) {
+        showToast(`Loaded ${r.files} clean demo files into sandbox.`, 'success');
+        loadAll();
+      }
+    }
+
+    async function quarantineThreats() {
+      const r = await api('/api/quarantine', 'POST');
+      if (r.ok) {
+        showToast(`Isolated & quarantined ${r.quarantined} suspicious files!`, 'success');
+        runScan();
+      }
+    }
+
+    async function restoreSnapshot() {
+      const r = await api('/api/restore', 'POST');
+      if (r.ok) {
+        showToast(`Restored ${r.restored} files from baseline snapshot.`, 'success');
+        runScan();
+      }
+    }
+
+    async function resetSandbox() {
+      if (!confirm("Are you sure you want to completely wipe sandbox and audit logs?")) return;
+      const r = await api('/api/reset', 'POST');
+      if (r.ok) {
+        showToast('Sandbox and database reset to factory state.', 'info');
+        runScan();
+      }
+    }
+
+    async function clearAuditLog() {
+      const r = await api('/api/events/clear', 'POST');
+      if (r.ok) {
+        showToast('Audit event log cleared.', 'info');
+        loadEvents();
+      }
+    }
+
+    async function triggerAttack(endpoint, toastMsg) {
+      const r = await api(endpoint, 'POST');
+      if (r.ok) {
+        showToast(toastMsg, 'error');
+        // Automatically run scan so user sees results immediately
+        runScan();
+      }
+    }
+
+    // Step by step academic walkthrough
+    async function quickStep(n) {
+      if (n === 1) { await seedData(); }
+      else if (n === 2) { await createBaseline(); }
+      else if (n === 3) { await runScan(); }
+      else if (n === 4) { await triggerAttack('/api/simulate', 'Ransomware simulated!'); }
+      else if (n === 5) { await runScan(); }
+      else if (n === 6) { await restoreSnapshot(); }
+    }
+
+    // File Inspector & Editor
+    async function openInspector(path) {
+      activeInspectorPath = path;
+      $('modal-filename').textContent = path;
+      $('modal-filepath').textContent = `sandbox/${path}`;
+      $('inspector-modal').classList.add('active');
+
+      const data = await api(`/api/file?path=${encodeURIComponent(path)}`);
+      if (data.error) {
+        showToast(data.error, 'error');
+        closeInspector();
+        return;
+      }
+
+      $('modal-inode').textContent = `#${data.simulated_inode.inode_number}`;
+      $('modal-perms').textContent = `0${data.simulated_inode.mode} (-rw-r--r--)`;
+      $('modal-size-blocks').textContent = `${data.size} B (${data.simulated_inode.blocks} blk)`;
+      $('modal-entropy').textContent = `${data.entropy} / 8.0`;
+      $('modal-hash').textContent = data.sha256;
+      $('modal-content').value = data.content;
+      $('modal-hex').textContent = data.hex_preview || '[Empty file]';
+    }
+
+    function closeInspector() {
+      $('inspector-modal').classList.remove('active');
+      activeInspectorPath = null;
+    }
+
+    async function saveModalFile() {
+      if (!activeInspectorPath) return;
+      const content = $('modal-content').value;
+      const r = await api('/api/file', 'POST', { path: activeInspectorPath, content });
+      if (r.ok) {
+        showToast(`Saved modifications to ${activeInspectorPath}! Run a scan to see hash mismatch.`, 'success');
+        closeInspector();
+        loadAll();
+      }
+    }
+
+    async function deleteModalFile() {
+      if (!activeInspectorPath) return;
+      if (!confirm(`Delete ${activeInspectorPath}?`)) return;
+      await deleteFile(activeInspectorPath);
+      closeInspector();
+    }
+
+    async function deleteFile(path) {
+      const r = await api(`/api/file?path=${encodeURIComponent(path)}`, 'DELETE');
+      if (r.ok) {
+        showToast(`Deleted ${path}`, 'info');
+        loadAll();
+      }
+    }
+
+    function openNewFileModal() {
+      const name = prompt("Enter relative file path (e.g., configs/server.cfg or notes.txt):");
+      if (!name) return;
+      activeInspectorPath = name.trim();
+      $('modal-filename').textContent = activeInspectorPath;
+      $('modal-filepath').textContent = `sandbox/${activeInspectorPath}`;
+      $('modal-inode').textContent = "NEW";
+      $('modal-perms').textContent = "0644 (-rw-r--r--)";
+      $('modal-size-blocks').textContent = "0 B (1 blk)";
+      $('modal-entropy').textContent = "0.0 / 8.0";
+      $('modal-hash').textContent = "(Pending save)";
+      $('modal-content').value = "";
+      $('modal-hex').textContent = "[Save file to view hex preview]";
+      $('inspector-modal').classList.add('active');
+    }
+
+    // Shannon Live Playground
+    let liveEntropyDebounce = null;
+    function calculateLiveEntropy() {
+      clearTimeout(liveEntropyDebounce);
+      liveEntropyDebounce = setTimeout(async () => {
+        const txt = $('entropy-input').value;
+        const res = await api(`/api/entropy-calc?text=${encodeURIComponent(txt)}`);
+        if (!res) return;
+        $('entropy-score').textContent = res.entropy.toFixed(3);
+        const pct = (res.entropy / 8.0) * 100;
+        $('entropy-live-fill').style.width = `${pct}%`;
+        const cls = $('entropy-classification');
+        if (res.entropy >= 7.5) {
+          cls.textContent = '🚨 High Randomness (Encrypted / Compressed / Ransomware)';
+          cls.style.color = 'var(--danger)';
+        } else if (res.entropy >= 5.0) {
+          cls.textContent = '⚠️ Elevated Randomness (Compiled binary / dense code / mixed)';
+          cls.style.color = 'var(--warning)';
+        } else {
+          cls.textContent = '✔ Low Randomness (Standard English / plaintext / structured config)';
+          cls.style.color = 'var(--success)';
+        }
+      }, 150);
+    }
+
+    function setEntropyPreset(type) {
+      if (type === 'plain') {
+        $('entropy-input').value = "Operating Systems project: File integrity monitoring and Shannon entropy analysis for zero-day ransomware heuristic detection.";
+      } else if (type === 'code') {
+        $('entropy-input').value = "def detect_anomaly(entropy_score, baseline_hash):\n    if entropy_score > 7.5:\n        return True\n    return False\n";
+      } else if (type === 'zero') {
+        $('entropy-input').value = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
+      } else if (type === 'random') {
+        let chars = '';
+        const possible = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*()_+~`|}{[]:;?><,./-=';
+        for (let i = 0; i < 200; i++) chars += possible.charAt(Math.floor(Math.random() * possible.length));
+        $('entropy-input').value = chars;
+      }
+      calculateLiveEntropy();
+    }
+
+    // Init
+    loadAll();
+    calculateLiveEntropy();
+  </script>
+</body>
+</html>

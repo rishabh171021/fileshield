@@ -1,0 +1,4 @@
+Meeting notes (OS Security Lab):
+1. Establish file system baseline hash table.
+2. Monitor Shannon entropy thresholds.
+3. Implement rapid isolation for suspicious heuristics.
